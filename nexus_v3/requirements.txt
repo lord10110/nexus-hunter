@@ -1,0 +1,44 @@
+# NEXUS HUNTER v3.0 OMNI — Python Dependencies
+# Install: pip3 install -r requirements.txt --break-system-packages
+#
+# Quick install:
+#   pip3 install -r requirements.txt --break-system-packages
+#
+# For local AI (optional):
+#   Install Ollama: https://ollama.com/download
+#   ollama pull llama3   (or mistral, phi3, gemma2)
+
+# ── Core async HTTP ───────────────────────────────────────────────────────────
+aiohttp>=3.9.0
+
+# ── System monitoring (Maestro) ───────────────────────────────────────────────
+psutil>=5.9.0
+
+# ── GPU monitoring (Maestro — optional) ──────────────────────────────────────
+# GPUtil>=1.4.0    # Uncomment if you have an NVIDIA GPU
+
+# ── Encryption (AES-256-GCM knowledge DB) ────────────────────────────────────
+pycryptodomex>=3.19.0
+
+# ── HTTP fallback ─────────────────────────────────────────────────────────────
+requests>=2.31.0
+
+# ── DNS resolution ────────────────────────────────────────────────────────────
+dnspython>=2.4.0
+
+# ── Terminal output ───────────────────────────────────────────────────────────
+rich>=13.7.0
+
+# ── Graph chain engine ────────────────────────────────────────────────────────
+networkx>=3.2.0
+
+# ── Knowledge Distillation / RAG (optional but recommended) ──────────────────
+# Requires ~200MB for the embedding model on first run
+# chromadb>=0.4.0
+# sentence-transformers>=2.2.0
+
+# ── Notifications (optional) ─────────────────────────────────────────────────
+# apprise>=1.7.0    # Uncomment for 80+ notification platforms
+
+# ── CLI colors ────────────────────────────────────────────────────────────────
+click>=8.1.0

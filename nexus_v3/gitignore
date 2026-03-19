@@ -1,0 +1,10 @@
+```
+.env
+*.db
+ai_memory/
+nexus_workspace/
+__pycache__/
+*.pyc
+*.log
+tool_runs/
+notifications/

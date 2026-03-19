@@ -1,0 +1,77 @@
+version: "3.9"
+
+# NEXUS HUNTER v3.0 OMNI — Docker Compose
+#
+# Usage:
+#   docker compose run nexus -t https://target.com -m standard --notify
+#   docker compose run nexus --tool-audit
+#   docker compose run nexus --ai-status
+
+services:
+  nexus:
+    build:
+      context: .
+      args:
+        ENABLE_DISTILLATION: "false"   # set true for AI knowledge distillation
+    image: nexus-omni:latest
+    container_name: nexus_hunter
+    
+    # GPU access (NVIDIA) — remove if no GPU
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+    volumes:
+      - ~/nexus_workspace:/nexus_workspace
+
+    environment:
+      # ── AI Keys (priority order) ──────────────────────────────────────────
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}           # Free: console.groq.com
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}       # Free: aistudio.google.com
+      - OLLAMA_URL=${OLLAMA_URL:-}               # e.g. http://host.docker.internal:11434/api/generate
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3}
+
+      # ── Platform APIs ────────────────────────────────────────────────────
+      - INTIGRITI_TOKEN=${INTIGRITI_TOKEN:-}
+      - YESWEHACK_TOKEN=${YESWEHACK_TOKEN:-}
+      - YESWEHACK_EMAIL=${YESWEHACK_EMAIL:-}
+      - YESWEHACK_PASSWORD=${YESWEHACK_PASSWORD:-}
+
+      # ── Notifications ─────────────────────────────────────────────────────
+      - NEXUS_DISCORD_WEBHOOK=${NEXUS_DISCORD_WEBHOOK:-}
+      - NEXUS_SLACK_WEBHOOK=${NEXUS_SLACK_WEBHOOK:-}
+      - NEXUS_TELEGRAM_TOKEN=${NEXUS_TELEGRAM_TOKEN:-}
+      - NEXUS_TELEGRAM_CHAT_ID=${NEXUS_TELEGRAM_CHAT_ID:-}
+      - NEXUS_SMTP_HOST=${NEXUS_SMTP_HOST:-}
+      - NEXUS_SMTP_TO=${NEXUS_SMTP_TO:-}
+
+      # ── Knowledge DB encryption ───────────────────────────────────────────
+      - NEXUS_DB_KEY=${NEXUS_DB_KEY:-}
+
+    # Remove if running interactively via Strix
+    stdin_open: true
+    tty: true
+
+  # Optional: Local Ollama (if you want GPU AI inside Docker)
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: nexus_ollama
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices:
+  #           - driver: nvidia
+  #             count: all
+  #             capabilities: [gpu]
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+  #   ports:
+  #     - "11434:11434"
+
+# volumes:
+#   ollama_data:
