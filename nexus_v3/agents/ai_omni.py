@@ -48,7 +48,7 @@ class SimpleMemory:
             log.error(f"Failed to save memory: {e}")
     
     def add(self, documents, ids, metadatas=None):
-        for doc, id_ in zip(documents, ids):
+        for i, (doc, id_) in enumerate(zip(documents, ids)):
             self.memory[id_] = {
                 "document": doc,
                 "metadata": metadatas[i] if metadatas and i < len(metadatas) else {}
@@ -177,14 +177,12 @@ class OmniAIEngine:
     def _distill(self, finding: Dict[str, Any], analysis: str, source: str) -> None:
         """Store the analysis in memory for future retrieval."""
         try:
-            # Create a document that combines the finding and the analysis
             doc = json.dumps({
                 "finding": finding,
                 "analysis": analysis,
                 "source": source,
                 "timestamp": asyncio.get_event_loop().time()
             }, default=str)
-            # Use a hash of the finding as a semi-stable ID
             doc_id = hashlib.md5(json.dumps(finding, sort_keys=True, default=str).encode()).hexdigest()
             self.memory.add(
                 documents=[doc],
@@ -198,11 +196,9 @@ class OmniAIEngine:
     def _retrieve_context(self, finding: Dict[str, Any], n_results: int = 1) -> str:
         """Retrieve similar past analyses from memory."""
         try:
-            # Use the finding as query text
             query_text = json.dumps(finding, default=str)
             results = self.memory.query(query_texts=[query_text], n_results=n_results)
             if results['documents'] and results['documents'][0]:
-                # Return the most relevant previous analysis
                 return results['documents'][0][0]
         except Exception as e:
             log.debug(f"Context retrieval failed: {e}")
@@ -228,7 +224,7 @@ class OmniAIEngine:
             "content-type": "application/json"
         }
         payload = {
-            "model": "claude-3-haiku-20240307",  # fast & cheap
+            "model": "claude-haiku-4-5-20251001",  # ✅ updated to latest
             "max_tokens": 500,
             "messages": [{"role": "user", "content": prompt}]
         }
@@ -268,7 +264,7 @@ class OmniAIEngine:
             "Content-Type": "application/json"
         }
         payload = {
-            "model": "llama3-8b-8192",  # fast, free
+            "model": "llama-3.3-70b-versatile",  # ✅ updated — llama3-8b-8192 decommissioned
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.3,
             "max_tokens": 500
@@ -289,7 +285,8 @@ class OmniAIEngine:
     async def _call_gemini(self, finding: Dict[str, Any], ftype: str) -> str:
         """Call Google Gemini API (free tier)."""
         prompt = self._build_prompt(finding, ftype)
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={self.gemini_key}"
+        # ✅ updated — gemini-1.5-flash replaced with gemini-2.0-flash
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={self.gemini_key}"
         payload = {
             "contents": [{"parts": [{"text": prompt}]}]
         }
@@ -305,7 +302,7 @@ class OmniAIEngine:
         """Call local Ollama with optional context."""
         prompt = self._build_prompt(finding, ftype, context)
         payload = {
-            "model": "llama3",  # or whatever you have pulled
+            "model": os.getenv("OLLAMA_MODEL", "llama3"),
             "prompt": prompt,
             "stream": False,
             "options": {
@@ -357,7 +354,6 @@ Keep it under 300 words.
         if not SystemState.AI_ENABLED:
             return "AI summary disabled due to resource constraints."
 
-        # Build a compact representation
         summary_data = {
             "target": target,
             "total_findings": sum(len(v) for v in all_findings.values()),
@@ -369,19 +365,16 @@ Keep it under 300 words.
             "chains_count": len(chains),
             "top_chains": chains[:3] if chains else []
         }
-        prompt = f"""Generate a one-paragraph executive summary for a security scan of {target}.
-Findings: {summary_data['total_findings']} total ({summary_data['critical_count']} critical, {summary_data['high_count']} high, {summary_data['medium_count']} medium).
-Attack chains discovered: {summary_data['chains_count']}.
-
-Provide a brief, non-technical overview suitable for management.
-"""
-        # Try to use the active engine, but fallback to heuristics if needed
         try:
             if self.active_engine() != "heuristics":
-                # use the same hierarchical call but with a simplified finding
                 dummy_finding = {"type": "summary", "url": target}
                 res = await self.analyze(dummy_finding, "executive_summary")
                 return res.get("analysis", "Summary generation failed.")
         except Exception as e:
             log.warning(f"AI summary failed: {e}")
-        return f"Scan completed with {summary_data['total_findings']} findings, including {summary_data['critical_count']} critical and {summary_data['high_count']} high severity issues. {summary_data['chains_count']} potential attack chains were identified."
+        return (
+            f"Scan completed with {summary_data['total_findings']} findings, "
+            f"including {summary_data['critical_count']} critical and "
+            f"{summary_data['high_count']} high severity issues. "
+            f"{summary_data['chains_count']} potential attack chains were identified."
+        )

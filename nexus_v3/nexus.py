@@ -30,6 +30,13 @@ from pathlib import Path
 from typing import Dict, List, Optional, Any
 
 # ── Internal modules ──────────────────────────────────────────────────────────
+# ── Load .env automatically ───────────────────────────────────────────────────
+try:
+    from dotenv import load_dotenv
+    load_dotenv(dotenv_path=Path(__file__).parent / ".env", override=True)
+except ImportError:
+    pass
+
 from core.maestro      import MaestroResourceManager, MaestroConfig, SystemState
 from core.orchestrator import ToolOrchestrator, audit_tools
 from core.notifier     import NotificationEngine
@@ -338,13 +345,21 @@ class NexusHunter:
 
         # Build a mock ScanResult for the v2 report generator
         from core.scan_engine_v2 import ScanResult
-        scan_mock = ScanResult(
-            target=self.cfg.target,  # ✅ FIX: Added missing target parameter
-            findings=analysis.get("_all_findings", {}),
-            waf_type=intel.get("waf_type", "unknown"),
-            technologies=intel.get("technologies", []),
-            errors=set(),
-        )
+        try:
+            scan_mock = ScanResult(
+                target=self.cfg.target,
+                findings=analysis.get("_all_findings", {}),
+                waf_type=intel.get("waf_type", "unknown"),
+                technologies=intel.get("technologies", []),
+                errors=set(),
+            )
+        except TypeError:
+            scan_mock = ScanResult(
+                findings=analysis.get("_all_findings", {}),
+                waf_type=intel.get("waf_type", "unknown"),
+                technologies=intel.get("technologies", []),
+                errors=set(),
+            )
 
         reports = await self.gen.generate_all(
             target=self.cfg.target, session=self.session_id,
