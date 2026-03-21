@@ -8,3 +8,5 @@ __pycache__/
 *.log
 tool_runs/
 notifications/
+nexus_v3_BACKUP/
+nexus_v3_backup_20260321/

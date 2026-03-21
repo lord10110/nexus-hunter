@@ -50,8 +50,11 @@ class _Cipher:
 
     @classmethod
     def from_passphrase(cls, passphrase: str) -> "_Cipher":
-        """Derive a 256-bit key from a passphrase using SHA-256."""
-        key = hashlib.sha256(passphrase.encode("utf-8")).digest()
+        """Derive a 256-bit key from a passphrase using PBKDF2-HMAC-SHA256."""
+        # Use a fixed salt derived from the passphrase itself (deterministic)
+        # In production, store a random salt alongside the DB
+        salt = hashlib.sha256(b"nexus_hunter_v3_salt:" + passphrase.encode()).digest()[:16]
+        key = hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, iterations=100_000)
         return cls(key)
 
     @classmethod
@@ -266,6 +269,19 @@ class KnowledgeBase:
             d["data"] = self._dec_dict(d.get("data", "") or "")
             result.append(d)
         return result
+
+    def is_duplicate(self, target: str, vuln_type: str, url: str) -> bool:
+        """Check if this finding was already reported in a past session."""
+        # We need to check against encrypted URLs, so check vuln_type first
+        rows = self.conn.execute(
+            "SELECT url FROM findings WHERE target=? AND vuln_type=?",
+            (target, vuln_type),
+        ).fetchall()
+        for r in rows:
+            stored_url = self._dec(r["url"] or "")
+            if stored_url == url:
+                return True
+        return False
 
     def get_top_vuln_types(self, target: str, top_n: int = 10) -> List[dict]:
         rows = self.conn.execute(

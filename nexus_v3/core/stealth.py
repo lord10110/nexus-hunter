@@ -15,7 +15,7 @@ UAS=["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.
      "Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0",
      "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_1) AppleWebKit/605.1.15 Version/17.1 Safari/605.1.15",
      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/120.0.0.0",
-     "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"]
+     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"]
 WAF_H={"cloudflare":{"CF-Connecting-IP":"1.1.1.1","X-Forwarded-For":"1.1.1.1","CF-IPCountry":"US"},
        "aws_waf":{"X-Amzn-Trace-Id":"Root=1-65000001-abc","X-Forwarded-For":"1.2.3.4"},
        "akamai":{"True-Client-IP":"1.2.3.4","X-Forwarded-For":"1.2.3.4"},

@@ -847,5 +847,5 @@ class ScanEngine:
 
 def requests_encode(s: str) -> str:
     """URL-encode a string for use in query params."""
-    import urllib.parse
-    return urllib.parse.quote(s, safe="")
+    import urllib.parse as _urlparse
+    return _urlparse.quote(s, safe="")

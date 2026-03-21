@@ -106,11 +106,13 @@ class NotificationEngine:
     async def _discord(self, msg, crits, highs) -> bool:
         if not _AIO: return False
         color = 0xFF0000 if crits else (0xFF8C00 if highs else 0x00AA00)
+        # Discord embed description limit is 4096 chars
+        desc = f"```\n{msg[:3900]}\n```"
         try:
             async with aiohttp.ClientSession() as s:
                 async with s.post(self.discord,
                     json={"embeds":[{"title":"🎯 NEXUS HUNTER — Scan Complete",
-                                     "description":f"```\n{msg}\n```","color":color,
+                                     "description":desc,"color":color,
                                      "footer":{"text":"NEXUS HUNTER v3.0 OMNI"}}]},
                     timeout=aiohttp.ClientTimeout(total=10)) as r:
                     return r.status in (200, 204)

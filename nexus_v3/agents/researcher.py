@@ -160,7 +160,7 @@ class ResearcherAgent:
     # ── Header Analysis ───────────────────────────────────────────────────────
 
     async def _header_analysis(self, target: str, intel: dict):
-        from core.scan_engine import run_cmd
+        from core.scan_engine_v2 import run_cmd
         # FIX: shlex.quote the target URL
         ok, out = await run_cmd(
             f"curl -skI --max-time 10 {shlex.quote(target)}",
@@ -189,7 +189,7 @@ class ResearcherAgent:
     # ── Certificate Transparency ──────────────────────────────────────────────
 
     async def _cert_transparency(self, domain: str, intel: dict):
-        from core.scan_engine import run_cmd
+        from core.scan_engine_v2 import run_cmd
         # FIX: use shlex.quote on the crt.sh URL (domain could contain hyphens, but be safe)
         crt_url = f"https://crt.sh/?q=%.{domain}&output=json"
         ok, out = await run_cmd(
@@ -219,7 +219,7 @@ class ResearcherAgent:
     # ── Wayback Machine probe ─────────────────────────────────────────────────
 
     async def _wayback_probe(self, domain: str, intel: dict):
-        from core.scan_engine import run_cmd
+        from core.scan_engine_v2 import run_cmd
         # FIX: use shlex.quote on the Wayback URL
         wb_url = (
             f"http://web.archive.org/cdx/search/cdx"
@@ -238,7 +238,7 @@ class ResearcherAgent:
     # ── Tech Detection from page body ─────────────────────────────────────────
 
     async def _tech_detect(self, target: str, intel: dict):
-        from core.scan_engine import run_cmd
+        from core.scan_engine_v2 import run_cmd
         # FIX: shlex.quote the target URL
         ok, body = await run_cmd(
             f"curl -sk --max-time 12 {shlex.quote(target)}",

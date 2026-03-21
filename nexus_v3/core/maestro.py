@@ -47,12 +47,12 @@ class MaestroResourceManager:
         ram=cpu=gpu=0.0
         if _PSUTIL_OK:
             try: ram=psutil.virtual_memory().percent; cpu=psutil.cpu_percent(interval=0.2)
-            except: pass
+            except Exception: pass
         if _GPUTIL_OK:
             try:
                 gs=GPUtil.getGPUs()
                 if gs: gpu=gs[0].load*100
-            except: pass
+            except Exception: pass
         return ram,cpu,gpu
 
     def _health(self,r,c,g):

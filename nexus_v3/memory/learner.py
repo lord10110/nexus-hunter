@@ -61,8 +61,12 @@ class LearningEngine:
                 )
                 total_saved += 1
 
-        # 2. Save scan errors — FIX: read from result.scan_errors (list of str)
-        scan_errors = getattr(result, "scan_errors", []) or []
+        # 2. Save scan errors — read from maestro_alerts + tool failures
+        scan_errors = getattr(result, "maestro_alerts", []) or []
+        tool_summary = getattr(result, "tool_summary", {}) or {}
+        for tool_info in tool_summary.get("results", []):
+            if not tool_info.get("success"):
+                scan_errors.append(f"tool:{tool_info.get('tool', 'unknown')}")
         for err_msg in scan_errors:
             if not err_msg:
                 continue
@@ -91,8 +95,12 @@ class LearningEngine:
         if waf and waf != "none":
             self.kb.update_pattern(target, "waf_type", waf)
 
-        # 5. Technologies — FIX: read from result.intel_technologies (not ai_analysis)
-        technologies = getattr(result, "intel_technologies", []) or []
+        # 5. Technologies — read from intel (stored in ai_analysis) or result fields
+        ai_analysis = getattr(result, "ai_analysis", {}) or {}
+        technologies = ai_analysis.get("technologies", []) or []
+        # Also check intel if available
+        intel = getattr(result, "intel", {}) or {}
+        technologies = technologies or intel.get("technologies", [])
         for tech in technologies:
             if tech:
                 self.kb.update_pattern(target, f"tech:{tech}", "detected")

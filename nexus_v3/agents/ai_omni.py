@@ -117,11 +117,19 @@ class OmniAIEngine:
             return "free_cloud"
         return "ollama"
 
-    async def analyze(self, finding_data: Dict[str, Any], finding_type: str = "") -> Dict[str, Any]:
+    async def analyze(self, finding_data, finding_type: str = "") -> Dict[str, Any]:
         """
         Main entry point: analyze a finding using the best available AI.
+        Accepts both dict and pre-serialized string inputs.
         Returns a dict with source, analysis text, and optionally extra metadata.
         """
+        # Normalize input: ensure finding_data is always a dict
+        if isinstance(finding_data, str):
+            try:
+                finding_data = json.loads(finding_data)
+            except (json.JSONDecodeError, TypeError):
+                finding_data = {"raw_data": finding_data, "type": finding_type}
+
         if not SystemState.AI_ENABLED:
             log.debug("AI disabled by Maestro, skipping analysis")
             return {
@@ -177,11 +185,12 @@ class OmniAIEngine:
     def _distill(self, finding: Dict[str, Any], analysis: str, source: str) -> None:
         """Store the analysis in memory for future retrieval."""
         try:
+            import time as _time
             doc = json.dumps({
                 "finding": finding,
                 "analysis": analysis,
                 "source": source,
-                "timestamp": asyncio.get_event_loop().time()
+                "timestamp": _time.time()
             }, default=str)
             doc_id = hashlib.md5(json.dumps(finding, sort_keys=True, default=str).encode()).hexdigest()
             self.memory.add(
@@ -209,7 +218,7 @@ class OmniAIEngine:
         try:
             count = self.memory.count()
             return {"count": count}
-        except:
+        except Exception:
             return {"count": 0}
 
     # ------------------------------------------------------------------
@@ -233,7 +242,7 @@ class OmniAIEngine:
                 "https://api.anthropic.com/v1/messages",
                 headers=headers,
                 json=payload,
-                timeout=30
+                timeout=aiohttp.ClientTimeout(total=30)
             ) as resp:
                 if resp.status != 200:
                     text = await resp.text()
@@ -363,18 +372,25 @@ Keep it under 300 words.
             "low_count": len(all_findings.get("low", [])),
             "info_count": len(all_findings.get("info", [])),
             "chains_count": len(chains),
-            "top_chains": chains[:3] if chains else []
+            "top_chains": [c.get("name", "") for c in chains[:3]] if chains else [],
+            "top_criticals": [
+                f.get("type", "unknown") for f in all_findings.get("critical", [])[:3]
+            ],
+            "top_highs": [
+                f.get("type", "unknown") for f in all_findings.get("high", [])[:3]
+            ],
         }
         try:
             if self.active_engine() != "heuristics":
-                dummy_finding = {"type": "summary", "url": target}
-                res = await self.analyze(dummy_finding, "executive_summary")
+                # Pass actual scan statistics as the finding data
+                res = await self.analyze(summary_data, "executive_summary")
                 return res.get("analysis", "Summary generation failed.")
         except Exception as e:
             log.warning(f"AI summary failed: {e}")
         return (
-            f"Scan completed with {summary_data['total_findings']} findings, "
-            f"including {summary_data['critical_count']} critical and "
-            f"{summary_data['high_count']} high severity issues. "
-            f"{summary_data['chains_count']} potential attack chains were identified."
+            f"Scan of {target} completed with {summary_data['total_findings']} findings: "
+            f"{summary_data['critical_count']} critical, "
+            f"{summary_data['high_count']} high, "
+            f"{summary_data['medium_count']} medium severity. "
+            f"{summary_data['chains_count']} potential attack chains identified."
         )
